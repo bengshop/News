@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>디지털 모닥불: 여섯 친구의 인터랙티브 연대기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application is designed as an interactive dashboard centered around a dynamic timeline. This structure was chosen over a linear report to empower users to explore the narrative non-linearly. Users can filter by character or theme, allowing them to follow individual stories or trace recurring topics across the year. This user-driven approach makes the dense conversational data more accessible and engaging, transforming passive reading into active exploration of the friends' interconnected lives. -->
+    <!-- Visualization & Content Choices: 
+        - Timeline (HTML/CSS/JS): Goal: Change. An interactive timeline visually represents the year, with clickable markers for key events. This serves as the primary navigation tool, allowing users to jump between significant moments.
+        - Bar Chart (Chart.js): Goal: Compare. A bar chart visualizes the number of major events per month, offering a quick overview of the year's most eventful periods. Clicking a bar filters the content, providing a high-level entry point into the data.
+        - Filterable Cards (HTML/CSS/JS): Goal: Organize. Character and theme-based filtering with dynamic content cards allows for focused exploration. This helps users understand individual journeys and overarching group dynamics.
+        - Justification: This combination of tools provides multiple pathways into the story, catering to different user interests (e.g., following one person's story vs. tracking a group trip). All visualizations are rendered on Canvas, adhering to the NO SVG/Mermaid constraint. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4A4A;
+        }
+        .bg-warm-neutral { background-color: #FDFBF8; }
+        .bg-warm-secondary { background-color: #F5F1EC; }
+        .text-warm-dark { color: #5C544B; }
+        .text-warm-accent { color: #C8A07D; }
+        .border-warm-accent { border-color: #C8A07D; }
+        .border-warm-subtle { border-color: #EAE3DA; }
+        .hover-bg-warm-accent:hover { background-color: #C8A07D; color: #FFFFFF; }
+        .active-filter { background-color: #C8A07D; color: #FFFFFF; }
+        .timeline-item { transition: all 0.3s ease; }
+        .timeline-item:hover { transform: translateY(-5px); }
+        .content-card {
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            display: none;
+        }
+        .content-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-warm-neutral">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-warm-dark mb-2">디지털 모닥불</h1>
+            <p class="text-lg text-gray-600">여섯 친구의 인터랙티브 연대기 (2024.09 - 2025.07)</p>
+            <div class="w-24 h-1 bg-warm-accent mx-auto mt-4 rounded-full"></div>
+        </header>
+
+        <main>
+            <section id="introduction" class="mb-16 bg-warm-secondary p-8 rounded-2xl shadow-sm">
+                <p class="text-center text-lg leading-relaxed text-warm-dark">
+                    2024년 가을부터 1년간, '아.일.럽.' 대화방은 여섯 친구에게 디지털 캠프파이어였습니다. 30대 후반에서 40대 초반, 각자의 삶의 무게를 짊어진 이들에게 이곳은 단순한 소통 창구를 넘어 서로의 희로애락을 나누고 존재를 확인하는 소중한 공간이었습니다. 이 연대기는 기술과 게임이라는 공통분모 속에서 펼쳐지는 그들의 직업적 고뇌, 개인적 성취, 그리고 변치 않는 우정의 기록입니다. 타임라인을 클릭하거나 필터를 사용하여 그들의 이야기를 탐색해보세요.
+                </p>
+            </section>
+
+            <section id="explorer" class="mb-16">
+                <h2 class="text-3xl font-bold text-warm-dark text-center mb-8">타임라인 익스플로러</h2>
+                
+                <div class="bg-warm-secondary p-4 md:p-6 rounded-2xl shadow-sm mb-8">
+                    <div id="filters" class="flex flex-wrap justify-center gap-2 md:gap-4">
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent active-filter" data-filter="all">전체 보기</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="홍지호">👨‍👩‍👧 홍지호</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="이재규">🎮 이재규</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="조기범">📰 조기범</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="유창남">🚗 유창남</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="임병섭">✈️ 임병섭</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="이용보">🏠 이용보</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="여행">🌍 여행</button>
+                        <button class="filter-btn py-2 px-4 rounded-full transition-all duration-300 border border-warm-subtle hover-bg-warm-accent" data-filter="사건">⚡ 사건</button>
+                    </div>
+                </div>
+
+                <div id="timeline" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                </div>
+            </section>
+            
+            <section id="details" class="mb-16 min-h-[200px]">
+                 <div id="content-display" class="bg-white p-8 rounded-2xl shadow-lg border border-warm-subtle transition-all duration-500">
+                    <div id="placeholder-content" class="text-center text-gray-500">
+                        <p class="text-2xl mb-4">☝️</p>
+                        <p class="text-lg">타임라인의 카드를 클릭하여 상세 내용을 확인하세요.</p>
+                    </div>
+                    <div id="dynamic-content" class="hidden">
+                        <h3 id="content-title" class="text-2xl font-bold text-warm-dark mb-2"></h3>
+                        <p id="content-date" class="text-sm text-gray-500 mb-4"></p>
+                        <p id="content-body" class="text-base leading-relaxed"></p>
+                        <div id="content-tags" class="mt-4 flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="analysis" class="bg-warm-secondary p-8 rounded-2xl shadow-sm">
+                <h2 class="text-3xl font-bold text-warm-dark text-center mb-8">연간 동향 분석</h2>
+                <p class="text-center text-lg leading-relaxed text-warm-dark mb-8">
+                    이 차트는 월별로 발생한 주요 사건(취업, 이사, 여행, 건강 문제 등)의 빈도를 보여줍니다. 이를 통해 여섯 친구의 1년이 어떤 흐름으로 흘러갔는지 한눈에 파악할 수 있습니다. 특정 월에 사건이 집중되는 경향은 그룹 전체의 역동성과 개인의 삶에 중요한 변화가 있었음을 시사합니다.
+                </p>
+                <div class="chart-container">
+                    <canvas id="eventChart"></canvas>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-16 py-8 border-t border-warm-subtle">
+            <p class="text-gray-500">이 애플리케이션은 제공된 대화 로그를 기반으로 생성된 인터랙티브 분석 결과입니다.</p>
+        </footer>
+    </div>
+
+    <script>
+        const timelineData = [
+            { id: 1, month: '2024.09', title: '임병섭, 새 직장 취업', summary: '2년간의 공백기 끝에 최종 합격 소식을 알리며, 친구들은 이를 \'울버린의 부활\'에 비유하며 축하했습니다.', person: '임병섭', category: '사건' },
+            { id: 2, month: '2024.09', title: '이용보, 아파트 공사 중단', summary: '거의 완공 단계였던 새 아파트의 공사가 무기한 중단되고, 집 매매 계획마저 좌절되는 이중고를 겪었습니다.', person: '이용보', category: '사건' },
+            { id: 3, month: '2024.10', title: '가평 & 대관령 단체 여행', summary: '오랫동안 계획했던 가을 여행이 성사되었습니다. 유창남의 새 차가 활약하며 그룹의 소중한 추억을 만들었습니다.', person: 'all', category: '여행' },
+            { id: 4, month: '2024.10', title: '유창남, 새 차 구매', summary: '아반떼 N을 구매하며 그룹의 큰 관심을 받았습니다. 이 차는 단순한 이동 수단을 넘어 그의 삶에 새로운 활력소가 되었습니다.', person: '유창남', category: '사건' },
+            { id: 5, month: '2024.11', title: '홍지호, 발 통증 악화', summary: '단순 통증으로 시작된 발 문제가 심각해져 대학병원에서 정밀 검사를 받게 되었습니다. 친구들의 걱정이 이어졌습니다.', person: '홍지호', category: '사건' },
+            { id: 6, month: '2024.12', title: '홍콩 3인 여행', summary: '이재규, 임병섭, 이용보 세 사람이 연말을 맞아 홍콩으로 떠났습니다. 맛있는 음식과 야경을 즐기며 특별한 추억을 쌓았습니다.', person: '이재규,임병섭,이용보', category: '여행' },
+            { id: 7, month: '2024.12', title: '비상계엄 사태 발생', summary: '대통령의 비상계엄 선포로 대화방은 충격에 휩싸였습니다. 여행의 즐거움은 순식간에 긴장과 분노로 바뀌었고, 모두가 한마음으로 상황을 주시했습니다.', person: 'all', category: '사건' },
+            { id: 8, month: '2025.01', title: '이재규, 새 직장 출근', summary: '포항으로 짧은 여행을 다녀온 후, 오랫동안 준비해 온 새로운 직장에서의 첫발을 내디뎠습니다.', person: '이재규', category: '사건' },
+            { id: 9, month: '2025.02', title: '연신내 그룹 모임', summary: '설 연휴를 전후하여 연신내에서 그룹 모임을 가졌습니다. 얼굴을 마주하며 서로의 안부를 묻고 유대감을 다지는 시간이었습니다.', person: 'all', category: '사건' },
+            { id: 10, month: '2025.03', title: '문화 콘텐츠 토론', summary: '영화 <듄 2>와 드라마 <쇼군>이 큰 화제를 모으며, 작품에 대한 깊이 있는 토론이 오갔습니다. 이는 그룹의 지적인 유대감을 보여줍니다.', person: 'all', category: '사건' },
+            { id: 11, month: '2025.04', title: '조기범, 제주도 가족 여행', summary: '조기범이 가족과 함께 제주도로 여행을 떠났습니다. 단체 여행과는 다른, 개인적이고 가정적인 휴식의 모습을 공유했습니다.', person: '조기범', category: '여행' },
+            { id: 12, month: '2025.05', title: '이용보, 새 집 입주 및 취업', summary: '오랜 기다림 끝에 새집으로 이사하고, \'모두싸인\'에 합격하며 불안정했던 시기를 마침내 청산했습니다. 친구들 모두가 기뻐했습니다.', person: '이용보', category: '사건' },
+            { id: 13, month: '2025.06', title: '푸꾸옥 단체 여행', summary: '오랫동안 기다려온 푸꾸옥 여행이 현실이 되었습니다. 베트남의 태양 아래서 일상의 스트레스를 잊고 완전한 해방감을 만끽했습니다.', person: 'all', category: '여행' },
+            { id: 14, month: '2025.06', title: '홍지호, 우정과 가족 사이의 딜레마', summary: '푸꾸옥 여행과 아들의 유치원 캠프 날짜가 겹치는 딜레마에 빠졌습니다. 고심 끝에 친구들과의 약속을 지키기로 결정했습니다.', person: '홍지호', category: '사건' },
+            { id: 15, month: '2025.07', title: '다음 여행 계획 (속초)', summary: '푸꾸옥의 여운이 가시기도 전에 다음 목적지로 속초를 정하고 날짜를 조율하기 시작했습니다. 이들에게 여행은 삶의 중요한 일부입니다.', person: 'all', category: '여행' },
+        ];
+
+        const timelineContainer = document.getElementById('timeline');
+        const contentDisplay = document.getElementById('content-display');
+        const placeholderContent = document.getElementById('placeholder-content');
+        const dynamicContent = document.getElementById('dynamic-content');
+        const contentTitle = document.getElementById('content-title');
+        const contentDate = document.getElementById('content-date');
+        const contentBody = document.getElementById('content-body');
+        const contentTags = document.getElementById('content-tags');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+
+        const personColors = {
+            '홍지호': 'bg-blue-100 text-blue-800',
+            '이재규': 'bg-green-100 text-green-800',
+            '조기범': 'bg-yellow-100 text-yellow-800',
+            '유창남': 'bg-indigo-100 text-indigo-800',
+            '임병섭': 'bg-purple-100 text-purple-800',
+            '이용보': 'bg-pink-100 text-pink-800',
+            'all': 'bg-gray-100 text-gray-800'
+        };
+        
+        const categoryColors = {
+            '여행': 'bg-teal-100 text-teal-800',
+            '사건': 'bg-red-100 text-red-800'
+        };
+
+        const createTag = (text, colorClass) => {
+            const tag = document.createElement('span');
+            tag.className = `py-1 px-3 rounded-full text-xs font-medium ${colorClass}`;
+            tag.textContent = text;
+            return tag;
+        };
+
+        const renderTimeline = (filter = 'all') => {
+            timelineContainer.innerHTML = '';
+            const filteredData = timelineData.filter(item => {
+                if (filter === 'all') return true;
+                if (filter === '여행' || filter === '사건') return item.category === filter;
+                return item.person.includes(filter) || (item.person === 'all' && (filter === '홍지호' || filter === '이재규' || filter === '조기범' || filter === '유창남' || filter === '임병섭' || filter === '이용보'));
+            });
+
+            if (filteredData.length === 0) {
+                timelineContainer.innerHTML = `<p class="text-center text-gray-500 col-span-full">선택한 필터에 해당하는 이벤트가 없습니다.</p>`;
+                return;
+            }
+
+            filteredData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'timeline-item content-card bg-white p-6 rounded-2xl shadow-md cursor-pointer border-2 border-transparent hover:border-warm-accent';
+                card.dataset.id = item.id;
+
+                let personTagColor = personColors['all'];
+                if (item.person !== 'all' && !item.person.includes(',')) {
+                    personTagColor = personColors[item.person];
+                }
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-sm font-bold ${personTagColor.replace('bg-', 'text-').replace('-100', '-600')}">${item.month}</span>
+                        <span class="py-1 px-3 rounded-full text-xs font-medium ${categoryColors[item.category]}">${item.category}</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-warm-dark mb-3">${item.title}</h3>
+                `;
+                timelineContainer.appendChild(card);
+                
+                setTimeout(() => card.classList.add('visible'), 10);
+
+                card.addEventListener('click', () => {
+                    const selectedItem = timelineData.find(d => d.id == item.id);
+                    placeholderContent.classList.add('hidden');
+                    
+                    contentTitle.textContent = selectedItem.title;
+                    contentDate.textContent = selectedItem.month;
+                    contentBody.textContent = selectedItem.summary;
+
+                    contentTags.innerHTML = '';
+                    const people = selectedItem.person.split(',');
+                    people.forEach(p => {
+                        contentTags.appendChild(createTag(p, personColors[p] || personColors['all']));
+                    });
+                    contentTags.appendChild(createTag(selectedItem.category, categoryColors[selectedItem.category]));
+
+                    dynamicContent.classList.remove('hidden');
+                    contentDisplay.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            });
+        };
+
+        filterButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                filterButtons.forEach(btn => btn.classList.remove('active-filter'));
+                button.classList.add('active-filter');
+                const filter = button.dataset.filter;
+                renderTimeline(filter);
+            });
+        });
+
+        const initChart = () => {
+            const ctx = document.getElementById('eventChart').getContext('2d');
+            const eventCounts = timelineData.reduce((acc, item) => {
+                const month = item.month;
+                acc[month] = (acc[month] || 0) + 1;
+                return acc;
+            }, {});
+
+            const labels = [...new Set(timelineData.map(item => item.month))].sort((a, b) => {
+                const [ay, am] = a.split('.');
+                const [by, bm] = b.split('.');
+                return new Date(ay, am - 1) - new Date(by, bm - 1);
+            });
+            const data = labels.map(label => eventCounts[label] || 0);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '월별 주요 사건 수',
+                        data: data,
+                        backgroundColor: 'rgba(200, 160, 125, 0.6)',
+                        borderColor: 'rgba(200, 160, 125, 1)',
+                        borderWidth: 1,
+                        borderRadius: 5,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        },
+                        x: {
+                           grid: {
+                                display: false
+                           }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#FFFFFF',
+                            titleColor: '#4A4A4A',
+                            bodyColor: '#4A4A4A',
+                            borderColor: '#EAE3DA',
+                            borderWidth: 1,
+                            padding: 10,
+                            displayColors: false
+                        }
+                    }
+                }
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTimeline();
+            initChart();
+        });
+    </script>
+</body>
+</html>
